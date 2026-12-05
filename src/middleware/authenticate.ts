@@ -7,7 +7,7 @@ export interface JwtPayload {
     username: string;
 }
 
-// Widen Request in Express, for TypeScript to know about req.user
+// Extend Request in Express, for TypeScript to know about req.user
 declare global {
     namespace Express {
         interface Request {
