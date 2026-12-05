@@ -6,4 +6,4 @@ node_modules
 *.db
 *.db-journal
 
-requests.http
+requests-*.http

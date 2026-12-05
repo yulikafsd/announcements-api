@@ -15,7 +15,7 @@ router.post("/register", validateBody(RegisterSchema), authController.register);
 router.post("/login", validateBody(LoginSchema), authController.login);
 router.post("/refresh", validateBody(RefreshSchema), authController.refresh);
 
-// Protected with accessToken in Authorization routes
+// Protected routes (require valid accessToken)
 router.post("/logout", authenticate, authController.logout);
 router.get("/me", authenticate, authController.getMe);
 

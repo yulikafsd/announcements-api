@@ -5,6 +5,7 @@ import cookieParser from "cookie-parser";
 
 import { generateOpenApiDocument } from "./src/openapi.ts";
 import authRoutes from "./src/routes/auth.routes.ts";
+import announcementsRoutes from "./src/routes/announcements.routes.ts";
 
 const app = express();
 
@@ -15,6 +16,7 @@ app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openApiDocument));
 
 // Routes
 app.use("/auth", authRoutes);
+app.use("/announcements", announcementsRoutes);
 
 // 404 Not Found handler - must be after all routes
 app.use((_req: Request, res: Response) => {
