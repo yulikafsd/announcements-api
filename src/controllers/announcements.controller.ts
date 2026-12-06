@@ -28,15 +28,15 @@ export const getAll = async (
         // Build dynamic filter conditions
         const where: Prisma.AnnouncementWhereInput = {};
 
-        if (category) {
+        if (category && category.trim() !== "") {
             where.category = category;
         }
 
-        if (search) {
-            where.OR = [
-                { title: { contains: search, mode: "insensitive" } },
-                { description: { contains: search, mode: "insensitive" } },
-            ];
+        if (search && search.trim() !== "") {
+            where.title = {
+                contains: search.trim(),
+                mode: "insensitive",
+            };
         }
 
         // Fetch total count and paginated items

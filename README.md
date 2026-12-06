@@ -12,18 +12,18 @@ A pure JSON REST API without server-side HTML rendering, designed to serve front
 
 ## Tech Stack
 
-| Technology | Description |
-| --- | --- |
-| Node.js | Runtime environment |
-| TypeScript | Static typing |
-| Express 5 | Web framework |
-| Prisma ORM | Database ORM (PostgreSQL) |
-| Zod | Request body, params, and query validation |
-| bcrypt | Password hashing |
-| jsonwebtoken | JWT signing and verification |
-| @asteasolutions/zod-to-openapi | OpenAPI 3.0 specification generator |
-| swagger-ui-express | Interactive Swagger UI |
-| dotenv | Environment variable management |
+| Technology                     | Description                                |
+| ------------------------------ | ------------------------------------------ |
+| Node.js                        | Runtime environment                        |
+| TypeScript                     | Static typing                              |
+| Express 5                      | Web framework                              |
+| Prisma ORM                     | Database ORM (PostgreSQL)                  |
+| Zod                            | Request body, params, and query validation |
+| bcrypt                         | Password hashing                           |
+| jsonwebtoken                   | JWT signing and verification               |
+| @asteasolutions/zod-to-openapi | OpenAPI 3.0 specification generator        |
+| swagger-ui-express             | Interactive Swagger UI                     |
+| dotenv                         | Environment variable management            |
 
 ## Installation & Setup
 
@@ -62,53 +62,53 @@ npm run dev
 
 ### Auth
 
-| Method | Endpoint | Description | Auth |
-| --- | --- | --- | --- |
-| `POST` | `/auth/register` | Register a new user and issue token pair | No |
-| `POST` | `/auth/login` | Authenticate user and issue token pair | No |
-| `POST` | `/auth/refresh` | Rotate refresh token and issue new token pair | No |
-| `POST` | `/auth/logout` | Revoke user refresh tokens (`204 No Content`) | Yes |
-| `GET` | `/auth/me` | Get current authenticated user profile | Yes |
+| Method | Endpoint         | Description                                   | Auth |
+| ------ | ---------------- | --------------------------------------------- | ---- |
+| `POST` | `/auth/register` | Register a new user and issue token pair      | No   |
+| `POST` | `/auth/login`    | Authenticate user and issue token pair        | No   |
+| `POST` | `/auth/refresh`  | Rotate refresh token and issue new token pair | No   |
+| `POST` | `/auth/logout`   | Revoke user refresh tokens (`204 No Content`) | Yes  |
+| `GET`  | `/auth/me`       | Get current authenticated user profile        | Yes  |
 
 ### Announcements
 
-| Method | Endpoint | Description | Auth |
-| --- | --- | --- | --- |
-| `GET` | `/announcements` | Get paginated, filtered, and sorted announcements | No |
-| `GET` | `/announcements/:id` | Get a single announcement with author details | No |
-| `POST` | `/announcements` | Create a new announcement | Yes |
-| `PATCH` | `/announcements/:id` | Partially update own announcement (owner only) | Yes |
-| `DELETE` | `/announcements/:id` | Delete own announcement (owner only, `204 No Content`) | Yes |
+| Method   | Endpoint             | Description                                            | Auth |
+| -------- | -------------------- | ------------------------------------------------------ | ---- |
+| `GET`    | `/announcements`     | Get paginated, filtered, and sorted announcements      | No   |
+| `GET`    | `/announcements/:id` | Get a single announcement with author details          | No   |
+| `POST`   | `/announcements`     | Create a new announcement                              | Yes  |
+| `PATCH`  | `/announcements/:id` | Partially update own announcement (owner only)         | Yes  |
+| `DELETE` | `/announcements/:id` | Delete own announcement (owner only, `204 No Content`) | Yes  |
 
 ## Validation & Query Parameters
 
 ### `GET /announcements`
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `page` | query | Positive integer (default: `1`) |
-| `perPage` | query | Positive integer, max `100` (default: `10`) |
-| `category` | query | Filter announcements by category |
-| `search` | query | Case-insensitive substring search in title and description |
-| `sort` | query | `newest` (default) or `oldest` |
+| Parameter  | Type  | Description                                 |
+| ---------- | ----- | ------------------------------------------- |
+| `page`     | query | Positive integer (default: `1`)             |
+| `perPage`  | query | Positive integer, max `100` (default: `10`) |
+| `category` | query | Filter announcements by category            |
+| `search`   | query | Case-insensitive substring search in title  |
+| `sort`     | query | `newest` (default) or `oldest`              |
 
 ### `POST /auth/register`
 
-| Field | Rules |
-| --- | --- |
-| `username` | string, required, 3–30 characters |
-| `email` | string, required, valid email format |
+| Field      | Rules                                  |
+| ---------- | -------------------------------------- |
+| `username` | string, required, 3–30 characters      |
+| `email`    | string, required, valid email format   |
 | `password` | string, required, minimum 6 characters |
-| `name` | string, required, minimum 2 characters |
+| `name`     | string, required, minimum 2 characters |
 
 ### `POST /announcements`
 
-| Field | Rules |
-| --- | --- |
-| `title` | string, required, 3–100 characters |
-| `description` | string, required, 10–2000 characters |
-| `price` | number, required, non-negative (`>= 0`) |
-| `category` | string, required, 2–50 characters |
+| Field         | Rules                                                       |
+| ------------- | ----------------------------------------------------------- |
+| `title`       | string, required, 5–50 characters                           |
+| `description` | string, required, 10–2000 characters                        |
+| `price`       | number, required, greater than 0 (`> 0`)                    |
+| `category`    | string, required, one of: `sale`, `service`, `job`, `other` |
 
 `PATCH /announcements/:id` uses the same validation rules with all fields optional, requiring at least one field in the request body (empty `{}` is rejected).
 
@@ -144,12 +144,12 @@ npm run dev
 
 ## Available Scripts
 
-| Command | Description |
-| --- | --- |
-| `npm run dev` | Start server in watch mode |
-| `npm start` | Start server in production mode |
-| `npm run prisma:migrate` | Create and apply Prisma migrations |
-| `npm run prisma:generate` | Generate Prisma Client |
+| Command                   | Description                        |
+| ------------------------- | ---------------------------------- |
+| `npm run dev`             | Start server in watch mode         |
+| `npm start`               | Start server in production mode    |
+| `npm run prisma:migrate`  | Create and apply Prisma migrations |
+| `npm run prisma:generate` | Generate Prisma Client             |
 
 ## API Documentation
 

@@ -16,7 +16,7 @@ export const AnnouncementIdParamSchema = z.object({
 export const AnnouncementQuerySchema = z.object({
     page: z.coerce.number().int().positive().default(1),
     perPage: z.coerce.number().int().positive().max(100).default(10),
-    category: z.string().min(1).optional(),
+    category: z.string().optional(),
     search: z.string().min(1).optional(),
     sort: z.enum(["newest", "oldest"]).default("newest"),
 });
@@ -26,19 +26,18 @@ export const CreateAnnouncementSchema = z
     .object({
         title: z
             .string()
-            .min(3, "Title must be at least 3 characters")
-            .max(100, "Title must be at most 100 characters"),
+            .min(5, "Title must be at least 5 characters")
+            .max(50, "Title must be at most 50 characters"),
         description: z
             .string()
             .min(10, "Description must be at least 10 characters")
             .max(2000, "Description must be at most 2000 characters"),
         price: z
             .number({ message: "Price must be a number" })
-            .nonnegative("Price cannot be negative"),
-        category: z
-            .string()
-            .min(2, "Category must be at least 2 characters")
-            .max(50, "Category must be at most 50 characters"),
+            .positive("Price must be greater than 0"),
+        category: z.enum(["sale", "service", "job", "other"], {
+            message: "Category must be one of: sale, service, job, other",
+        }),
     })
     .openapi("CreateAnnouncementInput");
 
