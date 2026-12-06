@@ -1,177 +1,168 @@
-# REST API Дошки оголошень
+# Announcements Board REST API
 
-REST API для дошки оголошень з JWT-автентифікацією, авторизацією та контролем доступу. Реалізовано в рамках курсового завдання магістратури.
+REST API for an announcements board featuring JWT authentication, role/ownership authorization, input validation, and OpenAPI/Swagger documentation.
 
-## Загальний опис
+## Overview
 
-Чистий JSON API без рендерингу HTML. Бекенд обслуговує клієнтів (React-застосунки, мобільні додатки тощо) через HTTP-запити.
+A pure JSON REST API without server-side HTML rendering, designed to serve frontend applications (React, mobile clients, etc.) via HTTP requests.
 
-Користувачі можуть публікувати, редагувати та видаляти власні оголошення. Анонімні відвідувачі бачать список оголошень і можуть переглядати деталі. Для створення оголошення потрібна реєстрація. Редагувати та видаляти можна лише власні оголошення.
+- **Public access:** Anyone can browse the paginated list of announcements, filter/search, and view individual announcement details.
+- **Authenticated access:** Registered users can create new announcements, update or delete only their own announcements, view their profile, and log out.
+- **Authentication:** JWT-based with `accessToken` (15 minutes) and `refreshToken` (7 days) stored in the database, including refresh token rotation.
 
-Автентифікація — JWT з refresh токенами. Access token: 15 хвилин, refresh token: 7 днів. Token rotation для refresh токенів.
+## Tech Stack
 
-## Технологічний стек
+| Technology | Description |
+| --- | --- |
+| Node.js | Runtime environment |
+| TypeScript | Static typing |
+| Express 5 | Web framework |
+| Prisma ORM | Database ORM (PostgreSQL) |
+| Zod | Request body, params, and query validation |
+| bcrypt | Password hashing |
+| jsonwebtoken | JWT signing and verification |
+| @asteasolutions/zod-to-openapi | OpenAPI 3.0 specification generator |
+| swagger-ui-express | Interactive Swagger UI |
+| dotenv | Environment variable management |
 
-| Технологія                     | Опис                            |
-| ------------------------------ | ------------------------------- |
-| Node.js                        | Середовище виконання            |
-| Express 5                      | Веб-фреймворк                   |
-| Prisma 7                       | ORM для бази даних (PostgreSQL) |
-| Zod                            | Валідація вхідних даних         |
-| bcrypt                         | Хешування паролів               |
-| jsonwebtoken                   | JWT-автентифікація              |
-| @asteasolutions/zod-to-openapi | Генерація OpenAPI документації  |
-| swagger-ui-express             | Swagger UI                      |
-| dotenv                         | Змінні середовища               |
+## Installation & Setup
 
-## Встановлення
-
-1. Встановіть залежності:
+1. Install dependencies:
 
 ```bash
 npm install
 ```
 
-2. Створіть файл конфігурації:
+2. Create an environment configuration file:
 
 ```bash
 cp .env.example .env
 ```
 
-3. Налаштуйте `.env`:
+3. Configure `.env`:
 
 ```env
 DATABASE_URL=postgresql://postgres:password@localhost:5432/announcements?schema=public
 JWT_SECRET=your-secret-key-at-least-256-bits-long
 ```
 
-4. Застосуйте міграцію:
+4. Apply database migrations:
 
 ```bash
 npm run prisma:migrate
 ```
 
-5. Запустіть проект:
+5. Start the development server:
 
 ```bash
 npm run dev
 ```
 
-## Маршрути
+## API Endpoints
 
 ### Auth
 
-| Метод | Шлях             | Опис                          | Auth |
-| ----- | ---------------- | ----------------------------- | ---- |
-| POST  | `/auth/register` | Реєстрація користувача        | Ні   |
-| POST  | `/auth/login`    | Вхід користувача              | Ні   |
-| POST  | `/auth/refresh`  | Оновлення токенів             | Ні   |
-| POST  | `/auth/logout`   | Вихід                         | Ні   |
-| GET   | `/auth/me`       | Профіль поточного користувача | Так  |
+| Method | Endpoint | Description | Auth |
+| --- | --- | --- | --- |
+| `POST` | `/auth/register` | Register a new user and issue token pair | No |
+| `POST` | `/auth/login` | Authenticate user and issue token pair | No |
+| `POST` | `/auth/refresh` | Rotate refresh token and issue new token pair | No |
+| `POST` | `/auth/logout` | Revoke user refresh tokens (`204 No Content`) | Yes |
+| `GET` | `/auth/me` | Get current authenticated user profile | Yes |
 
-### Оголошення
+### Announcements
 
-| Метод  | Шлях                 | Опис                                      | Auth |
-| ------ | -------------------- | ----------------------------------------- | ---- |
-| GET    | `/announcements`     | Список з пагінацією, пошуком, сортуванням | Ні   |
-| GET    | `/announcements/:id` | Деталі оголошення                         | Ні   |
-| POST   | `/announcements`     | Створення оголошення                      | Так  |
-| PATCH  | `/announcements/:id` | Часткове оновлення (власне)               | Так  |
-| DELETE | `/announcements/:id` | Видалення (власне)                        | Так  |
+| Method | Endpoint | Description | Auth |
+| --- | --- | --- | --- |
+| `GET` | `/announcements` | Get paginated, filtered, and sorted announcements | No |
+| `GET` | `/announcements/:id` | Get a single announcement with author details | No |
+| `POST` | `/announcements` | Create a new announcement | Yes |
+| `PATCH` | `/announcements/:id` | Partially update own announcement (owner only) | Yes |
+| `DELETE` | `/announcements/:id` | Delete own announcement (owner only, `204 No Content`) | Yes |
 
-## Параметри запитів
+## Validation & Query Parameters
 
-### GET /announcements
+### `GET /announcements`
 
-| Параметр | Тип   | Опис                                            |
-| -------- | ----- | ----------------------------------------------- |
-| `search` | query | Пошук по назві (нечутливий до регістру)         |
-| `sort`   | query | `newest` (за замовчуванням) або `oldest`        |
-| `page`   | query | Номер сторінки (число > 0), 10 записів/сторінка |
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `page` | query | Positive integer (default: `1`) |
+| `perPage` | query | Positive integer, max `100` (default: `10`) |
+| `category` | query | Filter announcements by category |
+| `search` | query | Case-insensitive substring search in title and description |
+| `sort` | query | `newest` (default) or `oldest` |
 
-### POST /auth/register
+### `POST /auth/register`
 
-| Поле       | Вимоги                                  |
-| ---------- | --------------------------------------- |
-| `username` | рядок, обов'язковий, 3–30 символів      |
-| `email`    | email, обов'язковий                     |
-| `password` | рядок, обов'язковий, мінімум 6 символів |
-| `name`     | рядок, обов'язковий, мінімум 2 символи  |
+| Field | Rules |
+| --- | --- |
+| `username` | string, required, 3–30 characters |
+| `email` | string, required, valid email format |
+| `password` | string, required, minimum 6 characters |
+| `name` | string, required, minimum 2 characters |
 
-### POST /announcements
+### `POST /announcements`
 
-| Поле          | Вимоги                                                 |
-| ------------- | ------------------------------------------------------ |
-| `title`       | рядок, обов'язковий, 5–50 символів                     |
-| `description` | рядок, обов'язковий, мінімум 10 символів               |
-| `price`       | число, обов'язкове, > 0                                |
-| `category`    | рядок, обов'язковий: `sale`, `service`, `job`, `other` |
+| Field | Rules |
+| --- | --- |
+| `title` | string, required, 3–100 characters |
+| `description` | string, required, 10–2000 characters |
+| `price` | number, required, non-negative (`>= 0`) |
+| `category` | string, required, 2–50 characters |
 
-PATCH використовує ті ж правила валідації, але всі поля опціональні (хоча б одне має бути присутнє).
+`PATCH /announcements/:id` uses the same validation rules with all fields optional, requiring at least one field in the request body (empty `{}` is rejected).
 
-## Структура проекту
+## Project Structure
 
-```
-boilerplate/
+```text
 ├── prisma/
-│   ├── schema.prisma
+│   ├── migrations/
 │   ├── client.ts
-│   └── migrations/
+│   └── schema.prisma
 ├── src/
 │   ├── controllers/
-│   │   ├── auth.controller.ts
-│   │   └── announcements.controller.ts
+│   │   ├── announcements.controller.ts
+│   │   └── auth.controller.ts
 │   ├── middleware/
 │   │   ├── authenticate.ts
 │   │   └── validate.ts
 │   ├── routes/
-│   │   ├── auth.routes.ts
-│   │   └── announcements.routes.ts
+│   │   ├── announcements.routes.ts
+│   │   └── auth.routes.ts
 │   ├── validators/
-│   │   ├── auth.validator.ts
-│   │   └── announcements.validator.ts
+│   │   ├── announcements.validator.ts
+│   │   └── auth.validator.ts
 │   └── openapi.ts
 ├── app.ts
 ├── .env.example
-├── .env
+├── .gitignore
 ├── package.json
-├── tsconfig.json
 ├── prisma.config.ts
-└── README.md
+├── README.md
+└── tsconfig.json
 ```
 
-## Бойлерплейт
+## Available Scripts
 
-Мінімальний стартовий набір:
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start server in watch mode |
+| `npm start` | Start server in production mode |
+| `npm run prisma:migrate` | Create and apply Prisma migrations |
+| `npm run prisma:generate` | Generate Prisma Client |
 
-- `package.json` з усіма залежностями
-- `tsconfig.json` з налаштуваннями TypeScript
-- `src/openapi.ts` з ініціалізованим registry та `bearerAuth`
-- `prisma/client.ts` з ініціалізованим Prisma Client (PostgreSQL через `@prisma/adapter-pg`)
-- `prisma.config.ts` з конфігурацією Prisma
-- `.env.example` з шаблоном змінних середовища
+## API Documentation
 
-## Доступні скрипти
+Interactive Swagger UI is available at: `http://localhost:3000/api-docs`
 
-| Команда                   | Опис                                 |
-| ------------------------- | ------------------------------------ |
-| `npm run dev`             | Запуск з hot reload (`node --watch`) |
-| `npm start`               | Запуск у виробничому режимі          |
-| `npm run prisma:migrate`  | Створення та застосування міграцій   |
-| `npm run prisma:generate` | Генерація Prisma Client              |
+## Database Schema
 
-## Документація API
+Three relational models in `prisma/schema.prisma`:
 
-Swagger UI доступний за адресою: http://localhost:3000/api-docs
+- **`User`** — `id`, `username` (unique), `email` (unique), `password` (bcrypt hash), `name`, `createdAt`, relations to `RefreshToken` and `Announcement`
+- **`RefreshToken`** — `id`, `token` (unique), `userId`, `createdAt`
+- **`Announcement`** — `id`, `title`, `description`, `price`, `category`, `userId`, `createdAt`, `updatedAt`
 
-## Prisma schema
-
-Три моделі: `User`, `RefreshToken`, `Announcement`.
-
-- `User` — `username` (унікальний), хешований `password`, `email` (унікальний), `name`, `createdAt`
-- `RefreshToken` — `token` (унікальний), зв'язок з `User`
-- `Announcement` — `title`, `description`, `price`, `category`, зв'язок з `User`, `createdAt`, `updatedAt`
-
-## Ліцензія
+## License
 
 ISC
