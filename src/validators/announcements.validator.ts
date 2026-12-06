@@ -15,9 +15,10 @@ export const AnnouncementIdParamSchema = z.object({
 // GET /announcements
 export const AnnouncementQuerySchema = z.object({
     page: z.coerce.number().int().positive().default(1),
-    limit: z.coerce.number().int().positive().max(100).default(10),
+    perPage: z.coerce.number().int().positive().max(100).default(10),
     category: z.string().min(1).optional(),
     search: z.string().min(1).optional(),
+    sort: z.enum(["newest", "oldest"]).default("newest"),
 });
 
 // POST /announcements
@@ -42,5 +43,8 @@ export const CreateAnnouncementSchema = z
     .openapi("CreateAnnouncementInput");
 
 // PATCH /announcements/:id
-export const UpdateAnnouncementSchema =
-    CreateAnnouncementSchema.partial().openapi("UpdateAnnouncementInput");
+export const UpdateAnnouncementSchema = CreateAnnouncementSchema.partial()
+    .refine((data) => Object.keys(data).length > 0, {
+        message: "At least one field must be provided for update",
+    })
+    .openapi("UpdateAnnouncementInput");

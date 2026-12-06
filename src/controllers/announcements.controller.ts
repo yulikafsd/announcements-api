@@ -6,6 +6,7 @@ import type { Prisma } from "../../generated/prisma/client.ts";
 const userSelect = {
     id: true,
     username: true,
+    email: true,
     name: true,
 };
 
@@ -17,11 +18,12 @@ export const getAll = async (
 ) => {
     try {
         const page = Number(req.query.page) || 1;
-        const limit = Number(req.query.limit) || 10;
+        const perPage = Number(req.query.perPage) || 10;
         const category = req.query.category as string | undefined;
         const search = req.query.search as string | undefined;
+        const sort = (req.query.sort as "newest" | "oldest") || "newest";
 
-        const skip = (page - 1) * limit;
+        const skip = (page - 1) * perPage;
 
         // Build dynamic filter conditions
         const where: Prisma.AnnouncementWhereInput = {};
@@ -42,8 +44,8 @@ export const getAll = async (
         const data = await prisma.announcement.findMany({
             where,
             skip,
-            take: limit,
-            orderBy: { createdAt: "desc" },
+            take: perPage,
+            orderBy: { createdAt: sort === "oldest" ? "asc" : "desc" },
             include: {
                 user: { select: userSelect },
             },
@@ -53,9 +55,9 @@ export const getAll = async (
             data,
             pagination: {
                 page,
-                limit,
+                perPage,
                 total,
-                totalPages: Math.ceil(total / limit),
+                totalPages: Math.ceil(total / perPage),
             },
         });
     } catch (error) {
@@ -149,9 +151,7 @@ export const update = async (
 
         // Verify ownership
         if (existingAnnouncement.userId !== userId) {
-            return res.status(403).json({
-                error: "Forbidden: you can only edit your own announcements",
-            });
+            return res.status(403).json({ error: "Access denied" });
         }
 
         const updatedAnnouncement = await prisma.announcement.update({
@@ -194,9 +194,7 @@ export const remove = async (
 
         // Verify ownership
         if (existingAnnouncement.userId !== userId) {
-            return res.status(403).json({
-                error: "Forbidden: you can only delete your own announcements",
-            });
+            return res.status(403).json({ error: "Access denied" });
         }
 
         await prisma.announcement.delete({

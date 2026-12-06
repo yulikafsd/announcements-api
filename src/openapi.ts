@@ -39,6 +39,7 @@ const UserPublicSchema = registry.register(
     z.object({
         id: z.number(),
         username: z.string(),
+        email: z.string(),
         name: z.string(),
     }),
 );
@@ -94,7 +95,7 @@ const PaginatedAnnouncementsSchema = registry.register(
             page: z.number(),
             limit: z.number(),
             total: z.number(),
-            totalPages: z.number(),
+            perPage: z.number(),
         }),
     }),
 );
