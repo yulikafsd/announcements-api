@@ -8,4 +8,5 @@ node_modules
 
 requests-*.http
 
-uploads/
+uploads/*
+!uploads/.gitkeep
