@@ -80,6 +80,7 @@ const AnnouncementResponseSchema = registry.register(
         description: z.string(),
         price: z.number(),
         category: z.string(),
+        imageUrl: z.string().nullable().optional(),
         createdAt: z.string(),
         updatedAt: z.string(),
         userId: z.number(),
@@ -96,6 +97,7 @@ const PaginatedAnnouncementsSchema = registry.register(
             limit: z.number(),
             total: z.number(),
             perPage: z.number(),
+            totalPages: z.number().optional(),
         }),
     }),
 );
@@ -265,12 +267,14 @@ registry.registerPath({
     method: "post",
     path: "/announcements",
     tags: ["Announcements"],
-    summary: "Create a new announcement",
+    summary: "Create a new announcement with optional image",
     security: [{ bearerAuth: [] }],
     request: {
         body: {
             content: {
-                "application/json": { schema: CreateAnnouncementSchema },
+                "multipart/form-data": {
+                    schema: CreateAnnouncementSchema,
+                },
             },
         },
     },
@@ -296,13 +300,15 @@ registry.registerPath({
     method: "patch",
     path: "/announcements/{id}",
     tags: ["Announcements"],
-    summary: "Update an existing announcement (owner only)",
+    summary: "Update an existing announcement (owner only) with optional image",
     security: [{ bearerAuth: [] }],
     request: {
         params: AnnouncementIdParamSchema,
         body: {
             content: {
-                "application/json": { schema: UpdateAnnouncementSchema },
+                "multipart/form-data": {
+                    schema: UpdateAnnouncementSchema,
+                },
             },
         },
     },
