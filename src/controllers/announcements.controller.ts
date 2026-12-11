@@ -1,7 +1,16 @@
+import fs from "fs/promises";
 import type { Request, Response, NextFunction } from "express";
+import { v2 as cloudinary } from "cloudinary";
 import prisma from "../../prisma/client.ts";
 import type { Prisma } from "../../generated/prisma/client.ts";
 import logger from "../logger.ts";
+
+// Config Cloudinary
+cloudinary.config({
+    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+    api_key: process.env.CLOUDINARY_API_KEY,
+    api_secret: process.env.CLOUDINARY_API_SECRET,
+});
 
 // Shared user selection to avoid exposing password hashes
 const userSelect = {
@@ -109,12 +118,30 @@ export const create = async (
 
         const { title, description, price, category } = req.body;
 
+        let imageUrl: string | undefined;
+
+        if (req.file) {
+            const uploadResult = await cloudinary.uploader.upload(
+                req.file.path,
+                {
+                    folder: "announcements",
+                },
+            );
+            imageUrl = uploadResult.secure_url;
+
+            logger.info(
+                { userId, imageUrl, publicId: uploadResult.public_id },
+                "Image uploaded to Cloudinary",
+            );
+        }
+
         const announcement = await prisma.announcement.create({
             data: {
                 title,
                 description,
                 price,
                 category,
+                ...(imageUrl && { imageUrl }),
                 userId,
             },
             include: {
@@ -130,6 +157,10 @@ export const create = async (
         return res.status(201).json(announcement);
     } catch (error) {
         next(error);
+    } finally {
+        if (req.file) {
+            await fs.unlink(req.file.path).catch(() => {});
+        }
     }
 };
 
@@ -148,6 +179,17 @@ export const update = async (
         }
 
         const id = Number(req.params.id);
+
+        if (Object.keys(req.body).length === 0 && !req.file) {
+            return res.status(400).json({
+                error: "Validation failed",
+                details: {
+                    body: [
+                        "At least one field or image must be provided for update",
+                    ],
+                },
+            });
+        }
 
         // Check if announcement exists
         const existingAnnouncement = await prisma.announcement.findUnique({
@@ -175,6 +217,23 @@ export const update = async (
             return res.status(403).json({ error: "Access denied" });
         }
 
+        let imageUrl: string | undefined;
+
+        if (req.file) {
+            const uploadResult = await cloudinary.uploader.upload(
+                req.file.path,
+                {
+                    folder: "announcements",
+                },
+            );
+            imageUrl = uploadResult.secure_url;
+
+            logger.info(
+                { announcementId: id, userId, imageUrl },
+                "Announcement image updated on Cloudinary",
+            );
+        }
+
         const updatedAnnouncement = await prisma.announcement.update({
             where: { id },
             data: req.body,
@@ -188,6 +247,10 @@ export const update = async (
         return res.status(200).json(updatedAnnouncement);
     } catch (error) {
         next(error);
+    } finally {
+        if (req.file) {
+            await fs.unlink(req.file.path).catch(() => {});
+        }
     }
 };
 

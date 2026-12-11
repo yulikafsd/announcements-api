@@ -32,7 +32,7 @@ export const CreateAnnouncementSchema = z
             .string()
             .min(10, "Description must be at least 10 characters")
             .max(2000, "Description must be at most 2000 characters"),
-        price: z
+        price: z.coerce
             .number({ message: "Price must be a number" })
             .positive("Price must be greater than 0"),
         category: z.enum(["sale", "service", "job", "other"], {
@@ -42,8 +42,5 @@ export const CreateAnnouncementSchema = z
     .openapi("CreateAnnouncementInput");
 
 // PATCH /announcements/:id
-export const UpdateAnnouncementSchema = CreateAnnouncementSchema.partial()
-    .refine((data) => Object.keys(data).length > 0, {
-        message: "At least one field must be provided for update",
-    })
-    .openapi("UpdateAnnouncementInput");
+export const UpdateAnnouncementSchema =
+    CreateAnnouncementSchema.partial().openapi("UpdateAnnouncementInput");

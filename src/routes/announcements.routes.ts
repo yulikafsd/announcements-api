@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { authenticate } from "../middleware/authenticate.ts";
+import { upload } from "../middleware/upload.ts";
 import {
     validateBody,
     validateParams,
@@ -33,6 +34,7 @@ router.get(
 router.post(
     "/",
     authenticate,
+    upload.single("image"),
     validateBody(CreateAnnouncementSchema),
     announcementsController.create,
 );
@@ -40,6 +42,7 @@ router.post(
 router.patch(
     "/:id",
     authenticate,
+    upload.single("image"),
     validateParams(AnnouncementIdParamSchema),
     validateBody(UpdateAnnouncementSchema),
     announcementsController.update,
