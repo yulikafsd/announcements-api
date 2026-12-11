@@ -1,29 +1,36 @@
 # Announcements Board REST API
 
-REST API for an announcements board featuring JWT authentication, role/ownership authorization, input validation, and OpenAPI/Swagger documentation.
+REST API for an announcements board featuring JWT authentication, role/ownership authorization, input validation, security hardening, structured logging, cloud image uploads, automated testing, and OpenAPI/Swagger documentation.
 
 ## Overview
 
 A pure JSON REST API without server-side HTML rendering, designed to serve frontend applications (React, mobile clients, etc.) via HTTP requests.
 
 - **Public access:** Anyone can browse the paginated list of announcements, filter/search, and view individual announcement details.
-- **Authenticated access:** Registered users can create new announcements, update or delete only their own announcements, view their profile, and log out.
+- **Authenticated access:** Registered users can create new announcements (with optional image upload), update or delete only their own announcements, view their profile, and log out.
 - **Authentication:** JWT-based with `accessToken` (15 minutes) and `refreshToken` (7 days) stored in the database, including refresh token rotation.
+- **Security:** Configured with Helmet HTTP security headers, strict CORS origin allowlisting, and rate limiting on authentication routes.
+- **Logging & Media:** Structured JSON/pretty logging via Pino and cloud image storage via Multer + Cloudinary with automatic temporary file cleanup.
 
 ## Tech Stack
 
-| Technology                     | Description                                |
-| ------------------------------ | ------------------------------------------ |
-| Node.js                        | Runtime environment                        |
-| TypeScript                     | Static typing                              |
-| Express 5                      | Web framework                              |
-| Prisma ORM                     | Database ORM (PostgreSQL)                  |
-| Zod                            | Request body, params, and query validation |
-| bcrypt                         | Password hashing                           |
-| jsonwebtoken                   | JWT signing and verification               |
-| @asteasolutions/zod-to-openapi | OpenAPI 3.0 specification generator        |
-| swagger-ui-express             | Interactive Swagger UI                     |
-| dotenv                         | Environment variable management            |
+| Technology                     | Description                                          |
+| ------------------------------ | ---------------------------------------------------- |
+| Node.js                        | Runtime environment                                  |
+| TypeScript                     | Static typing                                        |
+| Express 5                      | Web framework                                        |
+| Prisma ORM                     | Database ORM (PostgreSQL)                            |
+| Zod                            | Request body, params, and query validation           |
+| bcrypt                         | Password hashing                                     |
+| jsonwebtoken                   | JWT signing and verification                         |
+| helmet & cors                  | Security headers and CORS origin control             |
+| express-rate-limit             | Rate limiting for auth endpoints                     |
+| pino & pino-http               | Structured application and HTTP request logging      |
+| multer & cloudinary            | Multipart file handling and cloud image storage      |
+| @asteasolutions/zod-to-openapi | OpenAPI 3.0 specification generator                  |
+| swagger-ui-express             | Interactive Swagger UI                               |
+| vitest & supertest             | Unit and integration testing                         |
+| dotenv                         | Environment variable management                      |
 
 ## Installation & Setup
 
@@ -44,6 +51,10 @@ cp .env.example .env
 ```env
 DATABASE_URL=postgresql://postgres:password@localhost:5432/announcements?schema=public
 JWT_SECRET=your-secret-key-at-least-256-bits-long
+ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3000
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
 ```
 
 4. Apply database migrations:
@@ -72,13 +83,13 @@ npm run dev
 
 ### Announcements
 
-| Method   | Endpoint             | Description                                            | Auth |
-| -------- | -------------------- | ------------------------------------------------------ | ---- |
-| `GET`    | `/announcements`     | Get paginated, filtered, and sorted announcements      | No   |
-| `GET`    | `/announcements/:id` | Get a single announcement with author details          | No   |
-| `POST`   | `/announcements`     | Create a new announcement                              | Yes  |
-| `PATCH`  | `/announcements/:id` | Partially update own announcement (owner only)         | Yes  |
-| `DELETE` | `/announcements/:id` | Delete own announcement (owner only, `204 No Content`) | Yes  |
+| Method   | Endpoint             | Description                                                 | Auth |
+| -------- | -------------------- | ----------------------------------------------------------- | ---- |
+| `GET`    | `/announcements`     | Get paginated, filtered, and sorted announcements           | No   |
+| `GET`    | `/announcements/:id` | Get a single announcement with author details               | No   |
+| `POST`   | `/announcements`     | Create a new announcement (`multipart/form-data`)           | Yes  |
+| `PATCH`  | `/announcements/:id` | Partially update own announcement (`multipart/form-data`)   | Yes  |
+| `DELETE` | `/announcements/:id` | Delete own announcement (owner only, `204 No Content`)      | Yes  |
 
 ## Validation & Query Parameters
 
@@ -101,7 +112,7 @@ npm run dev
 | `password` | string, required, minimum 6 characters |
 | `name`     | string, required, minimum 2 characters |
 
-### `POST /announcements`
+### `POST /announcements` (`multipart/form-data`)
 
 | Field         | Rules                                                       |
 | ------------- | ----------------------------------------------------------- |
@@ -109,8 +120,9 @@ npm run dev
 | `description` | string, required, 10–2000 characters                        |
 | `price`       | number, required, greater than 0 (`> 0`)                    |
 | `category`    | string, required, one of: `sale`, `service`, `job`, `other` |
+| `image`       | file, optional, image MIME type (`image/*`), max 5 MB       |
 
-`PATCH /announcements/:id` uses the same validation rules with all fields optional, requiring at least one field in the request body (empty `{}` is rejected).
+`PATCH /announcements/:id` uses the same validation rules with all fields optional, requiring at least one text field or an `image` file in the request.
 
 ## Project Structure
 
@@ -125,6 +137,7 @@ npm run dev
 │   │   └── auth.controller.ts
 │   ├── middleware/
 │   │   ├── authenticate.ts
+│   │   ├── upload.ts
 │   │   └── validate.ts
 │   ├── routes/
 │   │   ├── announcements.routes.ts
@@ -132,24 +145,31 @@ npm run dev
 │   ├── validators/
 │   │   ├── announcements.validator.ts
 │   │   └── auth.validator.ts
+│   ├── logger.ts
 │   └── openapi.ts
+├── tests/
+│   ├── announcements.test.ts
+│   └── auth.test.ts
+├── uploads/
 ├── app.ts
 ├── .env.example
 ├── .gitignore
 ├── package.json
 ├── prisma.config.ts
 ├── README.md
-└── tsconfig.json
+├── tsconfig.json
+└── vitest.config.ts
 ```
 
 ## Available Scripts
 
-| Command                   | Description                        |
-| ------------------------- | ---------------------------------- |
-| `npm run dev`             | Start server in watch mode         |
-| `npm start`               | Start server in production mode    |
-| `npm run prisma:migrate`  | Create and apply Prisma migrations |
-| `npm run prisma:generate` | Generate Prisma Client             |
+| Command                   | Description                                  |
+| ------------------------- | -------------------------------------------- |
+| `npm run dev`             | Start server in watch mode                   |
+| `npm start`               | Start server in production mode              |
+| `npm run prisma:migrate`  | Create and apply Prisma migrations           |
+| `npm run prisma:generate` | Generate Prisma Client                       |
+| `npm test`                | Run unit and integration tests with Vitest   |
 
 ## API Documentation
 
@@ -161,7 +181,7 @@ Three relational models in `prisma/schema.prisma`:
 
 - **`User`** — `id`, `username` (unique), `email` (unique), `password` (bcrypt hash), `name`, `createdAt`, relations to `RefreshToken` and `Announcement`
 - **`RefreshToken`** — `id`, `token` (unique), `userId`, `createdAt`
-- **`Announcement`** — `id`, `title`, `description`, `price`, `category`, `userId`, `createdAt`, `updatedAt`
+- **`Announcement`** — `id`, `title`, `description`, `price`, `category`, `imageUrl` (optional), `userId`, `createdAt`, `updatedAt`
 
 ## License
 
