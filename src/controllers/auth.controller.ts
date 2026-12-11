@@ -2,6 +2,7 @@ import type { Request, Response, NextFunction } from "express";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import prisma from "../../prisma/client.ts";
+import logger from "../logger.ts";
 
 // Helper to retrieve JWT secret from environment variables
 const getJwtSecret = (): string => {
@@ -39,6 +40,10 @@ export const register = async (
         });
 
         if (existingUser) {
+            logger.warn(
+                { username, email },
+                "Registration failed: username or email already taken",
+            );
             return res.status(409).json({
                 error: "Username or email already taken",
             });
@@ -70,6 +75,11 @@ export const register = async (
             },
         });
 
+        logger.info(
+            { userId: user.id, username: user.username },
+            "New user registered",
+        );
+
         return res.status(201).json({
             user,
             accessToken,
@@ -94,11 +104,13 @@ export const login = async (
         });
 
         if (!user) {
+            logger.warn({ username }, "Login failed: user not found");
             return res.status(401).json({ error: "Invalid credentials" });
         }
 
         const isPasswordValid = await bcrypt.compare(password, user.password);
         if (!isPasswordValid) {
+            logger.warn({ username }, "Login failed: invalid password");
             return res.status(401).json({ error: "Invalid credentials" });
         }
 
@@ -111,6 +123,11 @@ export const login = async (
                 userId: user.id,
             },
         });
+
+        logger.info(
+            { userId: user.id, username: user.username },
+            "User logged in",
+        );
 
         return res.status(200).json({
             user: {
@@ -144,6 +161,7 @@ export const refresh = async (
                 username: string;
             };
         } catch {
+            logger.warn("Token refresh failed: invalid or expired token");
             return res
                 .status(401)
                 .json({ error: "Invalid or expired refresh token" });
@@ -154,6 +172,10 @@ export const refresh = async (
         });
 
         if (!storedToken) {
+            logger.warn(
+                { userId: decoded.sub },
+                "Token refresh failed: refresh token not found in DB",
+            );
             return res.status(401).json({ error: "Refresh token not found" });
         }
 
@@ -169,6 +191,8 @@ export const refresh = async (
                 userId: decoded.sub,
             },
         });
+
+        logger.info({ userId: decoded.sub }, "Tokens refreshed");
 
         return res.status(200).json(tokens);
     } catch (error) {
@@ -186,12 +210,15 @@ export const logout = async (
         const userId = req.user?.sub;
 
         if (!userId) {
+            logger.warn("Logout failed: unauthorized request");
             return res.status(401).json({ error: "Unauthorized" });
         }
 
         await prisma.refreshToken.deleteMany({
             where: { userId },
         });
+
+        logger.info({ userId }, "User logged out");
 
         return res.status(204).end();
     } catch (error) {
@@ -209,6 +236,7 @@ export const getMe = async (
         const userId = req.user?.sub;
 
         if (!userId) {
+            logger.warn("Get profile failed: unauthorized request");
             return res.status(401).json({ error: "Unauthorized" });
         }
 
@@ -224,6 +252,7 @@ export const getMe = async (
         });
 
         if (!user) {
+            logger.warn({ userId }, "User profile not found");
             return res.status(404).json({ error: "User not found" });
         }
 

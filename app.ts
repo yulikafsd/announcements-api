@@ -2,9 +2,11 @@ import express from "express";
 import type { NextFunction, Request, Response } from "express";
 import cors from "cors";
 import helmet from "helmet";
+import { pinoHttp } from "pino-http";
 import swaggerUi from "swagger-ui-express";
 import cookieParser from "cookie-parser";
 
+import logger from "./src/logger.ts";
 import { generateOpenApiDocument } from "./src/openapi.ts";
 import authRoutes from "./src/routes/auth.routes.ts";
 import announcementsRoutes from "./src/routes/announcements.routes.ts";
@@ -34,6 +36,9 @@ app.use(
 // Secure HTTP-Headers
 app.use(helmet());
 
+// HTTP-logging with pino-http
+app.use(pinoHttp({ logger }));
+
 // Body and cookie parsers
 app.use(express.json());
 app.use(cookieParser());
@@ -53,7 +58,7 @@ app.use((_req: Request, res: Response) => {
 
 // Error handling middleware
 app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-    console.error(err);
+    logger.error({ err }, "Request error");
 
     if (err.type === "entity.parse.failed") {
         return res.status(400).json({
@@ -87,7 +92,7 @@ const PORT = process.env.PORT || 3000;
 
 if (process.env.NODE_ENV !== "test") {
     app.listen(PORT, () => {
-        console.log(
+        logger.info(
             `Server is running on port ${PORT}: http://localhost:${PORT}/api-docs`,
         );
     });

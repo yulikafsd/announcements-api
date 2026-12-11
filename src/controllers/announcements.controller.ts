@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
 import prisma from "../../prisma/client.ts";
 import type { Prisma } from "../../generated/prisma/client.ts";
+import logger from "../logger.ts";
 
 // Shared user selection to avoid exposing password hashes
 const userSelect = {
@@ -82,6 +83,7 @@ export const getById = async (
         });
 
         if (!announcement) {
+            logger.warn({ announcementId: id }, "Announcement not found");
             return res.status(404).json({ error: "Announcement not found" });
         }
 
@@ -101,6 +103,7 @@ export const create = async (
         const userId = req.user?.sub;
 
         if (!userId) {
+            logger.warn("Create announcement failed: unauthorized request");
             return res.status(401).json({ error: "Unauthorized" });
         }
 
@@ -119,6 +122,11 @@ export const create = async (
             },
         });
 
+        logger.info(
+            { announcementId: announcement.id, userId },
+            "Announcement created",
+        );
+
         return res.status(201).json(announcement);
     } catch (error) {
         next(error);
@@ -135,6 +143,7 @@ export const update = async (
         const userId = req.user?.sub;
 
         if (!userId) {
+            logger.warn("Update announcement failed: unauthorized request");
             return res.status(401).json({ error: "Unauthorized" });
         }
 
@@ -146,11 +155,23 @@ export const update = async (
         });
 
         if (!existingAnnouncement) {
+            logger.warn(
+                { announcementId: id, userId },
+                "Update failed: announcement not found",
+            );
             return res.status(404).json({ error: "Announcement not found" });
         }
 
         // Verify ownership
         if (existingAnnouncement.userId !== userId) {
+            logger.warn(
+                {
+                    announcementId: id,
+                    userId,
+                    ownerId: existingAnnouncement.userId,
+                },
+                "Update forbidden: user is not the owner",
+            );
             return res.status(403).json({ error: "Access denied" });
         }
 
@@ -161,6 +182,8 @@ export const update = async (
                 user: { select: userSelect },
             },
         });
+
+        logger.info({ announcementId: id, userId }, "Announcement updated");
 
         return res.status(200).json(updatedAnnouncement);
     } catch (error) {
@@ -178,6 +201,7 @@ export const remove = async (
         const userId = req.user?.sub;
 
         if (!userId) {
+            logger.warn("Delete announcement failed: unauthorized request");
             return res.status(401).json({ error: "Unauthorized" });
         }
 
@@ -189,17 +213,31 @@ export const remove = async (
         });
 
         if (!existingAnnouncement) {
+            logger.warn(
+                { announcementId: id, userId },
+                "Delete failed: announcement not found",
+            );
             return res.status(404).json({ error: "Announcement not found" });
         }
 
         // Verify ownership
         if (existingAnnouncement.userId !== userId) {
+            logger.warn(
+                {
+                    announcementId: id,
+                    userId,
+                    ownerId: existingAnnouncement.userId,
+                },
+                "Delete forbidden: user is not the owner",
+            );
             return res.status(403).json({ error: "Access denied" });
         }
 
         await prisma.announcement.delete({
             where: { id },
         });
+
+        logger.info({ announcementId: id, userId }, "Announcement deleted");
 
         return res.status(204).end();
     } catch (error) {
