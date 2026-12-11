@@ -1,5 +1,7 @@
 import express from "express";
 import type { NextFunction, Request, Response } from "express";
+import cors from "cors";
+import helmet from "helmet";
 import swaggerUi from "swagger-ui-express";
 import cookieParser from "cookie-parser";
 
@@ -9,8 +11,34 @@ import announcementsRoutes from "./src/routes/announcements.routes.ts";
 
 const app = express();
 
+// CORS - ALLOWED_ORIGINS only
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+app.use(
+    cors({
+        origin: (origin, callback) => {
+            if (!origin || allowedOrigins.includes(origin)) {
+                return callback(null, true);
+            }
+            const corsError: any = new Error("Not allowed by CORS");
+            corsError.status = 403;
+            return callback(corsError);
+        },
+        credentials: true,
+    }),
+);
+
+// Secure HTTP-Headers
+app.use(helmet());
+
+// Body and cookie parsers
 app.use(express.json());
 app.use(cookieParser());
+
+// API Docs with Swagger
 const openApiDocument = generateOpenApiDocument();
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openApiDocument));
 
@@ -57,8 +85,12 @@ app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
 
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, () => {
-    console.log(
-        `Server is running on port ${PORT}: http://localhost:${PORT}/api-docs`,
-    );
-});
+if (process.env.NODE_ENV !== "test") {
+    app.listen(PORT, () => {
+        console.log(
+            `Server is running on port ${PORT}: http://localhost:${PORT}/api-docs`,
+        );
+    });
+}
+
+export default app;
