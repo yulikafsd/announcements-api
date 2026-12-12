@@ -217,6 +217,8 @@ export const update = async (
             return res.status(403).json({ error: "Access denied" });
         }
 
+        const { title, description, price, category } = req.body;
+
         let imageUrl: string | undefined;
 
         if (req.file) {
@@ -236,7 +238,13 @@ export const update = async (
 
         const updatedAnnouncement = await prisma.announcement.update({
             where: { id },
-            data: req.body,
+            data: {
+                ...(title !== undefined && { title }),
+                ...(description !== undefined && { description }),
+                ...(price !== undefined && { price }),
+                ...(category !== undefined && { category }),
+                ...(imageUrl && { imageUrl }),
+            },
             include: {
                 user: { select: userSelect },
             },
